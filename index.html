@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fluid Motion TV - The Sanctuary</title>
+    <!-- Three.js for 3D and WebGL Plasma Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Orbitron:wght@300;500;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            background: #000; 
+            color: #fff; 
+            font-family: 'Cinzel', serif; 
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Ambient Background Pulse */
+        .bg-glow {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle, rgba(168, 237, 234, 0.03) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        header {
+            padding: 20px 25px 15px;
+            text-align: center;
+            z-index: 10;
+            background: linear-gradient(to bottom, #000, transparent);
+        }
+
+        h1 { 
+            font-family: 'Orbitron', sans-serif; 
+            letter-spacing: 12px; 
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(168, 237, 234, 0.3));
+        }
+
+        /* The Main Broadcast Window */
+        .broadcast-window {
+            flex-grow: 1;
+            position: relative;
+            width: 96vw;
+            margin: 0 auto;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: #000;
+            box-shadow: 0 0 40px rgba(0,0,0,1);
+            z-index: 5;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        iframe, #canvasContainer {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            border: none;
+            background: transparent;
+        }
+
+        #canvasContainer {
+            z-index: 1;
+        }
+        
+        iframe {
+            z-index: 2;
+        }
+
+        /* UI Navigation & Manifesto */
+        .portal-ui {
+            padding: 20px 20px 25px;
+            text-align: center;
+            z-index: 10;
+            background: linear-gradient(to top, #000, transparent);
+        }
+
+        .manifesto-text {
+            max-width: 650px;
+            margin: 0 auto 15px;
+            font-size: 0.75rem;
+            letter-spacing: 4px;
+            line-height: 1.8;
+            opacity: 0.5;
+            text-transform: uppercase;
+        }
+
+        .channel-list {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(168, 237, 234, 0.2);
+            color: #a8edea;
+            padding: 12px 24px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+        }
+
+        .btn:hover, .btn.active {
+            background: rgba(168, 237, 234, 0.1);
+            border-color: #fff;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(168, 237, 234, 0.2);
+        }
+
+        /* Expand Button for the Port TV */
+        .expand-hint {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 0.6rem;
+            letter-spacing: 2px;
+            opacity: 0.5;
+            color: #a8edea;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(168, 237, 234, 0.3);
+            padding: 6px 12px;
+            cursor: pointer;
+            text-decoration: none;
+            z-index: 20;
+            font-family: 'Orbitron', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .expand-hint:hover {
+            opacity: 1;
+            color: #fff;
+            border-color: #fff;
+        }
+
+        /* Channel Status Indicator */
+        .status-bar {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.6rem;
+            letter-spacing: 2px;
+            color: rgba(168, 237, 234, 0.7);
+            background: rgba(0, 0, 0, 0.6);
+            padding: 6px 12px;
+            border-radius: 2px;
+            border: 1px solid rgba(168, 237, 234, 0.2);
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 20;
+        }
+
+        .live-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #a8edea;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #a8edea;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-glow"></div>
+
+    <header>
+        <h1>FLUID MOTION TV</h1>
+    </header>
+
+    <div class="broadcast-window" id="broadcastWindow">
+        <button class="expand-hint" id="fullscreenBtn" onclick="toggleFullscreen()">FULLSCREEN ⛶</button>
+        <div class="status-bar">
+            <span class="live-dot"></span>
+            <span id="channelName">SIGNAL ON • CH 01 SANCTUARY</span>
+        </div>
+        
+        <!-- WebGL Render Target -->
+        <div id="canvasContainer" style="display: none;"></div>
+        
+        <!-- YouTube Render Target -->
+        <iframe 
+            id="tvIframe" 
+            src="https://www.youtube.com/embed/Myu96B_x8os?autoplay=1&mute=0&enablejsapi=1" 
+            title="Fluid Motion TV Stream" 
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+            allowfullscreen>
+        </iframe>
+    </div>
+
+    <div class="portal-ui">
+        <p class="manifesto-text">
+            A continuous broadcast of ambient visual refuge • Synchronizing fluid dynamics, resonant frequencies, and sanctuary visions
+        </p>
+        <div class="channel-list">
+            <button class="btn active" onclick="switchChannel('youtube', 'Myu96B_x8os', 'SIGNAL ON • CH 01 SANCTUARY', this)">CH 01 // SANCTUARY</button>
+            <button class="btn" onclick="switchChannel('webgl', 'plasma', 'SIGNAL ON • CH 02 PLASMA FLUID', this)">CH 02 // PLASMA FLUID</button>
+            <button class="btn" onclick="switchChannel('webgl', '3d', 'SIGNAL ON • CH 03 3D VISUALISER', this)">CH 03 // 3D VISUALISER</button>
+            <button class="btn" onclick="switchChannel('youtube', 'jfKfPfyJRdk', 'SIGNAL ON • CH 04 AMBIENT LOFI', this)">CH 04 // AMBIENT LOFI</button>
+        </div>
+    </div>
+
+    <script>
+        let renderer, camera, scenePlasma, scene3D, currentScene;
+        let plasmaUniforms, object3D, particles;
+        let animationId;
+        let isWebGlActive = false;
+
+        function initThree() {
+            const container = document.getElementById('canvasContainer');
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            // --- Plasma Scene ---
+            scenePlasma = new THREE.Scene();
+            plasmaUniforms = { time: { value: 0.0 } };
+            const plasmaGeo = new THREE.PlaneGeometry(20, 10);
+            const plasmaMat = new THREE.ShaderMaterial({
+                uniforms: plasmaUniforms,
+                vertexShader: `
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform float time;
+                    varying vec2 vUv;
+                    void main() {
+                        vec2 uv = vUv * 6.0;
+                        float t = time * 0.4;
+                        
+                        // Complex sine waves for fluid motion
+                        float v = sin(uv.x + t) + sin(uv.y + t) + sin(uv.x + uv.y + t) + sin(sqrt(uv.x * uv.x + uv.y * uv.y) + t);
+                        
+                        // Palette inspired by header gradient: #a8edea to #fed6e3
+                        vec3 c1 = vec3(0.66, 0.93, 0.92); // Cyan
+                        vec3 c2 = vec3(1.0, 0.84, 0.89);  // Pink
+                        vec3 c3 = vec3(0.05, 0.08, 0.12); // Deep Space Dark
+                        
+                        float blend1 = smoothstep(-2.0, 0.0, v);
+                        float blend2 = smoothstep(0.0, 2.0, v);
+                        
+                        vec3 col = mix(c3, c1, blend1);
+                        col = mix(col, c2, blend2);
+                        
+                        // CRT Scanlines effect
+                        col -= sin(vUv.y * 400.0) * 0.04;
+                        
+                        gl_FragColor = vec4(col, 1.0);
+                    }
+                `
+            });
+            const plasmaMesh = new THREE.Mesh(plasmaGeo, plasmaMat);
+            scenePlasma.add(plasmaMesh);
+
+            // --- 3D Visualizer Scene ---
+            scene3D = new THREE.Scene();
+            scene3D.fog = new THREE.FogExp2(0x000000, 0.05);
+            
+            const ambientLight = new THREE.AmbientLight(0x222222);
+            scene3D.add(ambientLight);
+            
+            const pointLight1 = new THREE.PointLight(0xa8edea, 2, 50);
+            pointLight1.position.set(2, 2, 2);
+            scene3D.add(pointLight1);
+            
+            const pointLight2 = new THREE.PointLight(0xfed6e3, 2, 50);
+            pointLight2.position.set(-2, -2, 2);
+            scene3D.add(pointLight2);
+
+            // Hypnotic rotating Torus Knot
+            const geo3D = new THREE.TorusKnotGeometry(1.2, 0.4, 150, 20);
+            const mat3D = new THREE.MeshStandardMaterial({
+                color: 0x051010,
+                roughness: 0.2,
+                metalness: 0.8,
+                wireframe: true,
+                emissive: 0xa8edea,
+                emissiveIntensity: 0.4
+            });
+            object3D = new THREE.Mesh(geo3D, mat3D);
+            scene3D.add(object3D);
+
+            // Background Star/Dust Particles
+            const partGeo = new THREE.BufferGeometry();
+            const partCount = 1500;
+            const posArray = new Float32Array(partCount * 3);
+            for(let i=0; i<partCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 20;
+            }
+            partGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            const partMat = new THREE.PointsMaterial({
+                size: 0.03,
+                color: 0xfed6e3,
+                transparent: true,
+                opacity: 0.7,
+                blending: THREE.AdditiveBlending
+            });
+            particles = new THREE.Points(partGeo, partMat);
+            scene3D.add(particles);
+
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function onWindowResize() {
+            if(!renderer) return;
+            const container = document.getElementById('canvasContainer');
+            if(container.clientWidth === 0) return; // Prevent ratio errors if hidden
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animate(time) {
+            if (!isWebGlActive) return;
+            animationId = requestAnimationFrame(animate);
+            
+            const t = time * 0.001;
+
+            if (currentScene === 'plasma') {
+                plasmaUniforms.time.value = t;
+                renderer.render(scenePlasma, camera);
+            } else if (currentScene === '3d') {
+                object3D.rotation.x = t * 0.4;
+                object3D.rotation.y = t * 0.2;
+                
+                particles.rotation.y = t * 0.05;
+                particles.rotation.x = t * 0.02;
+
+                renderer.render(scene3D, camera);
+            }
+        }
+
+        function switchChannel(type, source, name, btnElement) {
+            const iframe = document.getElementById('tvIframe');
+            const canvasContainer = document.getElementById('canvasContainer');
+            
+            document.getElementById('channelName').textContent = name;
+
+            const buttons = document.querySelectorAll('.channel-list .btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            if (btnElement) {
+                btnElement.classList.add('active');
+            }
+
+            if (type === 'youtube') {
+                isWebGlActive = false;
+                if (animationId) cancelAnimationFrame(animationId);
+                
+                canvasContainer.style.display = 'none';
+                iframe.style.display = 'block';
+                iframe.src = `https://www.youtube.com/embed/${source}?autoplay=1&mute=0&enablejsapi=1`;
+            } else if (type === 'webgl') {
+                iframe.style.display = 'none';
+                iframe.src = ''; // Stop video playback
+                canvasContainer.style.display = 'block';
+                
+                if (!renderer) {
+                    initThree();
+                }
+                
+                currentScene = source;
+                isWebGlActive = true;
+                
+                onWindowResize(); // Adjust size upon revealing the container
+                if (animationId) cancelAnimationFrame(animationId);
+                animate(performance.now());
+            }
+        }
+
+        function toggleFullscreen() {
+            const container = document.getElementById('broadcastWindow');
+            if (!document.fullscreenElement) {
+                if (container.requestFullscreen) {
+                    container.requestFullscreen();
+                } else if (container.webkitRequestFullscreen) {
+                    container.webkitRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+    </script>
+</body>
+</html>

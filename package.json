@@ -1,0 +1,16 @@
+{
+  "name": "fluid-motion-tv",
+  "version": "1.0.0",
+  "description": "Fluid Motion TV - The Sanctuary",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "echo 'No compilation step needed for static site'",
+    "lint": "echo 'No linting required for static site'"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

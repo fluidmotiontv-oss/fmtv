@@ -1,0 +1,8 @@
+{
+  "name": "Fluid Motion TV",
+  "description": "The Sanctuary - An ambient broadcast portal for visual relaxation and fluid motion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
